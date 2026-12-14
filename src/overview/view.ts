@@ -12,6 +12,7 @@ import {
   readApiKey,
   type ProviderId,
 } from '../config';
+import { descriptionCacheKey, resolvePromptMode } from '../llm/batch';
 import { onDidChangeSidenote } from '../events';
 import { createNonce } from '../settings/html';
 import { buildSettingsPageState } from '../settings/model';
@@ -243,6 +244,9 @@ async function describeFile(
     }),
   );
   const statuses = getFileState(fileKey);
+  const mode = resolvePromptMode(
+    vscode.workspace.getConfiguration(CONFIG_SECTION, document.uri).get('promptMode'),
+  );
   return {
     name: (document.fileName || document.uri.path).replace(/\\/g, '/').split('/').pop() || 'file',
     blocks: blocks.map((block) => ({
@@ -252,7 +256,10 @@ async function describeFile(
       depth: block.depth,
       startLine: block.startLine,
       label: lookup(
-        hashBlock({ source: block.source, languageId: block.languageId, path: block.path, fileKey }),
+        descriptionCacheKey(
+          hashBlock({ source: block.source, languageId: block.languageId, path: block.path, fileKey }),
+          mode,
+        ),
       )?.label,
       status: statuses.get(block.path),
     })),

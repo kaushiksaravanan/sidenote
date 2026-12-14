@@ -201,6 +201,44 @@ suite('Explain commands (real host)', () => {
     assert.ok((api.lastMarginRender()?.decorationCount ?? 0) > 0);
   });
 
+  test('explains with lossless and aliased prompts', async () => {
+    const editor = await openFixture('typescript', 'nested.ts');
+    for (let attempt = 0; attempt < 40 && !(await blocksFor(editor)).length; attempt++) {
+      await sleep(250);
+    }
+    const config = vscode.workspace.getConfiguration('sidenote');
+    const before = config.inspect('promptMode')?.globalValue;
+    let sends = 0;
+    try {
+      for (const mode of ['lossless', 'compact'] as const) {
+        await vscode.window.showTextDocument(editor.document);
+        await config.update('promptMode', mode, vscode.ConfigurationTarget.Global);
+        const beforeExplain = sends;
+        api.setTestProvider({ id: 'claude-code', async send({ prompt }) {
+          sends++;
+          const payload = JSON.parse(prompt.split('\n').at(-1)!) as {
+            ranges?: [string, number, number][];
+            blocks?: { id: string }[];
+          };
+          if (mode === 'lossless') {
+            assert.match(prompt, /customerId|processOrder|applyDiscount/);
+            assert.ok(payload.blocks);
+          } else {
+            assert.doesNotMatch(prompt, /customerId|processOrder|applyDiscount/);
+            assert.ok(payload.ranges);
+          }
+          const ids = payload.blocks?.map(block => block.id) ?? payload.ranges!.map(([id]) => id);
+          return { text: JSON.stringify({ blocks: ids.map(id => ({ id, label: 'Demo', detail: 'Example' })) }) };
+        } });
+        const result = await vscode.commands.executeCommand<ExplainCommandResult>('sidenote.explainFile');
+        assert.ok(result && result.decorationCount > 0);
+        assert.equal(sends, beforeExplain + 1);
+      }
+    } finally {
+      await config.update('promptMode', before, vscode.ConfigurationTarget.Global);
+    }
+  });
+
   test('Explain selection does not explain the whole file', async () => {
     const editor = await openFixture('terraform', 'main.tf');
     const blocks = await blocksFor(editor);

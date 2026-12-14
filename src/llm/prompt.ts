@@ -15,6 +15,8 @@ export type BlockDescription = {
 
 /** Block fields the model needs. `id` is the cache hash, already computed. */
 export type PromptBlock = {
+  startLine?: number;
+  endLine?: number;
   id: string;
   path: string;
   source: string;

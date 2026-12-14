@@ -1,3 +1,4 @@
+import { descriptionCacheKey, resolvePromptMode, type PromptMode, type PromptOptions } from './llm/batch';
 import { tmpdir } from 'node:os';
 import { dirname } from 'node:path';
 import * as vscode from 'vscode';
@@ -212,6 +213,15 @@ async function runExplain(
 
   lastFailure = undefined;
 
+  const mode = resolvePromptMode(
+    vscode.workspace.getConfiguration('sidenote', editor.document.uri).get('promptMode'),
+  );
+  const version = editor.document.version;
+  const language = editor.document.languageId;
+  if (mode === 'compact' && !(await import('./llm/compact.js')).supportsCompact(language)) {
+    void vscode.window.showWarningMessage('Compact mode supports JavaScript, TypeScript, JSX and TSX.');
+    return;
+  }
   const { provider } = getConfig();
   const apiKey = await getApiKey(provider);
   if (!canSendExplain(provider, apiKey)) {
@@ -221,11 +231,15 @@ async function runExplain(
     });
     return undefined;
   }
+  const promptOptions: PromptOptions = mode === 'compact'
+    ? { mode, text: editor.document.getText(), language }
+    : { mode };
 
   const blocks = await findBlocks(editor.document, {
     executeCommand: (command, ...args) => vscode.commands.executeCommand(command, ...args),
     maxDepth: getConfig().maxNestingDepth,
   });
+  if (editor.document.version !== version || isExplaining()) { return; }
   const selected = selectBlocksForExplain(
     blocks,
     scope,
@@ -249,10 +263,10 @@ async function runExplain(
   const fileKey = editor.document.uri.toString();
   const paths = flattenBlocks(selected).map((block) => block.path);
   const previousSession = sessionsInput(fileKey);
-  const showLoading = scope !== 'block' && hasCacheMiss(selected, fileKey);
+  const showLoading = scope !== 'block' && hasCacheMiss(selected, fileKey, mode);
 
   if (scope === 'block') {
-    await evictBlockCache(selected[0]!, fileKey);
+    await evictBlockCache(selected[0]!, fileKey, mode);
   }
 
   beginExplain(fileKey, fileName, paths, { merge: true });
@@ -295,7 +309,10 @@ async function runExplain(
         return explainBlocks({
           blocks: selected,
           fileKey,
-          provider: resolveExplainProvider(explainProviderDeps()),
+          promptOptions,
+          provider: resolveExplainProvider(
+            mode === 'compact' ? { ...explainProviderDeps(), cwd: tmpdir() } : explainProviderDeps(),
+          ),
           signal: abortSignalFromCancellationToken(merged),
         });
       },
@@ -499,18 +516,18 @@ function hashesOfAll(blocks: readonly Block[], fileKey: string): Map<string, str
   );
 }
 
-async function evictBlockCache(block: Block, fileKey: string): Promise<void> {
+async function evictBlockCache(block: Block, fileKey: string, mode: PromptMode): Promise<void> {
   await remove(
-    hashBlock({
+    descriptionCacheKey(hashBlock({
       source: block.source,
       languageId: block.languageId,
       path: block.path,
       fileKey,
-    }),
+    }), mode),
   );
 }
 
-function hasCacheMiss(blocks: readonly Block[], fileKey: string): boolean {
+function hasCacheMiss(blocks: readonly Block[], fileKey: string, mode: PromptMode): boolean {
   return flattenBlocks(blocks).some((block) => {
     const hash = hashBlock({
       source: block.source,
@@ -518,7 +535,7 @@ function hasCacheMiss(blocks: readonly Block[], fileKey: string): boolean {
       path: block.path,
       fileKey,
     });
-    return lookup(hash) === undefined;
+    return lookup(descriptionCacheKey(hash, mode)) === undefined;
   });
 }
 

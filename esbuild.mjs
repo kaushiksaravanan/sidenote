@@ -1,3 +1,4 @@
+import { readFile, writeFile } from 'node:fs/promises';
 import * as esbuild from 'esbuild';
 
 const production = process.argv.includes('--production');
@@ -44,6 +45,11 @@ async function main() {
 
   await ctx.rebuild();
   await ctx.dispose();
+  // The VSIX bundles the compiler, so ship their notices too.
+  const licenses = ['typescript/LICENSE.txt', 'typescript/ThirdPartyNoticeText.txt'];
+  const notices = await Promise.all(licenses.map(async (file) =>
+    file + '\n\n' + await readFile(new URL('./node_modules/' + file, import.meta.url), 'utf8')));
+  await writeFile(new URL('./dist/THIRD-PARTY.txt', import.meta.url), notices.join('\n\n'));
 }
 
 main().catch((error) => {

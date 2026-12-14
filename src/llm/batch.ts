@@ -1,6 +1,7 @@
 import { hashBlock } from '../blocks/hash';
 import { lookup as storeLookup, write as storeWrite } from '../cache/store';
 import type { ProviderId } from '../config';
+import { losslessRequest } from './lossless';
 import {
   buildPrompt,
   parseBlockResponse,
@@ -15,6 +16,8 @@ import type { LlmProvider } from './provider';
  * `findBlocks` (including nested `children`) without importing that module.
  */
 export type DescribeBlock = {
+  startLine?: number;
+  endLine?: number;
   source: string;
   languageId: string;
   path: string;
@@ -33,6 +36,12 @@ export type DescriptionCache = {
   write(hash: string, description: BlockDescription): void | Promise<void>;
 };
 
+export type PromptMode = 'source' | 'lossless' | 'compact';
+
+export type PromptOptions =
+  | { mode: 'source' | 'lossless' }
+  | { mode: 'compact'; text: string; language: string };
+
 export type DescribeUncachedBlocksInput = {
   blocks: readonly DescribeBlock[];
   provider: LlmProvider;
@@ -46,6 +55,7 @@ export type DescribeUncachedBlocksInput = {
    * does not share a cache entry. Omit for content identity only.
    */
   fileKey?: string;
+  promptOptions?: PromptOptions;
   signal?: AbortSignal;
 };
 
@@ -57,6 +67,14 @@ export type DescribeUncachedBlocksResult = ParsedBlockResponse & {
   /** Provider id used for this call, when a call was made. */
   provider: ProviderId | undefined;
 };
+
+export function resolvePromptMode(value: unknown): PromptMode {
+  return value === 'compact' || value === 'lossless' ? value : 'source';
+}
+
+export function descriptionCacheKey(hash: string, mode: PromptMode): string {
+  return mode === 'source' ? hash : mode + '-v1:' + hash;
+}
 
 const defaultCache: DescriptionCache = {
   lookup: (hash) => storeLookup(hash),
@@ -76,6 +94,8 @@ export async function describeUncachedBlocks(
   input: DescribeUncachedBlocksInput,
 ): Promise<DescribeUncachedBlocksResult> {
   const cache = input.cache ?? defaultCache;
+  const options = input.promptOptions;
+  const mode = options?.mode ?? 'source';
   const flat = flattenBlocks(input.blocks);
   const hashed = flat.map((block) => toPromptBlock(block, input.fileKey));
 
@@ -83,7 +103,7 @@ export async function describeUncachedBlocks(
   const misses: PromptBlock[] = [];
 
   for (const block of hashed) {
-    const hit = cache.lookup(block.id);
+    const hit = cache.lookup(descriptionCacheKey(block.id, mode));
     if (isCacheHit(hit)) {
       cached.push(cachedDescription(block.id, hit));
       continue;
@@ -101,13 +121,24 @@ export async function describeUncachedBlocks(
     };
   }
 
-  const prompt = buildPrompt(misses);
+  const compact = options?.mode === 'compact'
+    ? (await import('./compact.js')).compactRequest(misses, options.text, options.language)
+    : undefined;
+  const request = mode === 'lossless' ? losslessRequest(misses) : compact;
+  const prompt = request?.prompt ?? buildPrompt(misses);
   const result = await input.provider.send({ prompt, signal: input.signal });
   const requestedIds = new Set(misses.map((block) => block.id));
-  const parsed = parseBlockResponse(result.text, requestedIds, input.provider.id);
+  const parsed = parseBlockResponse(result.text, request ? new Set(request.ids.keys()) : requestedIds, input.provider.id);
+  if (request) {
+    parsed.accepted = parsed.accepted.map(({ id, label, detail }) => ({
+      id: request.ids.get(id)!,
+      label: compact?.restore(label) ?? label,
+      detail: compact?.restore(detail) ?? detail,
+    }));
+  }
 
   for (const description of parsed.accepted) {
-    await cache.write(description.id, description);
+    await cache.write(descriptionCacheKey(description.id, mode), description);
   }
 
   return {
@@ -133,7 +164,7 @@ function flattenBlocks(blocks: readonly DescribeBlock[]): DescribeBlock[] {
   return out;
 }
 
-function toPromptBlock(block: DescribeBlock, fileKey: string | undefined): PromptBlock {
+export function toPromptBlock(block: DescribeBlock, fileKey: string | undefined): PromptBlock {
   return {
     id: hashBlock({
       source: block.source,
@@ -141,6 +172,8 @@ function toPromptBlock(block: DescribeBlock, fileKey: string | undefined): Promp
       path: block.path,
       fileKey,
     }),
+    startLine: block.startLine,
+    endLine: block.endLine,
     path: block.path,
     kind: block.kind,
     languageId: block.languageId,

@@ -214,6 +214,17 @@
           "order": 5,
           "description": "How long Sidenote waits for a provider response before timing out, in seconds. Claude Code startup plus generation for a whole file often takes 30–90+ seconds; the default is 180."
         },
+        "sidenote.promptMode": {
+          "type": "string",
+          "enum": [
+            "source",
+            "lossless",
+            "compact"
+          ],
+          "default": "source",
+          "scope": "machine",
+          "description": "Lossless shares overlapping source lines. Compact sends aliased syntax and call relationships for JavaScript and TypeScript."
+        },
         "sidenote.labelWidth": {
           "type": "number",
           "default": 320,

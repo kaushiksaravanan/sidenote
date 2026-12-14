@@ -1,7 +1,7 @@
 import { flattenBlocks, type Block } from './blocks/findBlocks';
 import { hashBlock } from './blocks/hash';
 import { providerNeedsApiKey, type ProviderId } from './config';
-import { describeUncachedBlocks, type DescriptionCache } from './llm/batch';
+import { describeUncachedBlocks, type DescriptionCache, type PromptOptions } from './llm/batch';
 import type { BlockDescription } from './llm/prompt';
 import { getProvider, type LlmProvider, type LlmProviderDeps } from './llm/provider';
 import type { BlockExplanation } from './render/margin';
@@ -19,6 +19,7 @@ export type ExplainBlocksInput = {
   fileKey: string;
   provider: LlmProvider;
   cache?: DescriptionCache;
+  promptOptions?: PromptOptions;
   signal?: AbortSignal;
 };
 
@@ -88,6 +89,7 @@ export async function explainBlocks(input: ExplainBlocksInput): Promise<ExplainB
     cache: input.cache,
     fileKey: input.fileKey,
     signal: input.signal,
+    promptOptions: input.promptOptions,
   });
 
   const byHash = new Map<string, BlockExplanation>();

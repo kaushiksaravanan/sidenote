@@ -1,0 +1,2 @@
+/fixtures/spike-nested.ts text eol=lf
+/fixtures/terraform/*.tf text eol=lf

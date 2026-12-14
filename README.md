@@ -13,6 +13,16 @@ Then:
 1. Set up a model. The default is Claude Code, so install the `claude` CLI and sign in. For another model, open the Sidenote sidebar and click **Settings**.
 2. Open a file and click the Sidenote button at the top right of the editor, or run **Sidenote: Add sidenotes to this file**.
 
+## Prompt modes
+
+Choose `sidenote.promptMode` in User Settings, then run **Sidenote: Add sidenotes to this file** or **Explain selection**.
+
+| Mode | What the provider receives |
+| --- | --- |
+| `source` (default) | One copy of the source per block. |
+| `lossless` | Shared source chunks and each block's line span. The chunks and spans reproduce the complete text of each extracted block, including whitespace, names and literals. This works with every language Sidenote can explain. |
+| `compact` | Aliased source lines and call relationships for JS, JSX, TS and TSX. Sidenote restores identifiers locally. The provider can still see operations, control flow and repeated values. Aliasing and masking can make domain-specific notes less precise. |
+
 ## Providers
 
 The default provider is **Claude Code**. Sidenote runs the local `claude` CLI. No API key is stored. Install Claude Code, sign in with your Claude subscription, and keep `claude` on PATH.
@@ -41,6 +51,7 @@ You can also set everything by hand: set `sidenote.provider` and `sidenote.model
 | `sidenote.baseUrl` | Base URL for **openai-compatible** only (Ollama, OpenRouter). Ignored for every other provider. Examples: `http://localhost:11434/v1`, `https://openrouter.ai/api/v1` |
 | `sidenote.claudeCodePath` | Path to the Claude Code binary. Default `claude`. |
 | `sidenote.timeoutSeconds` | How long to wait for a provider response. Default `180`. Claude Code often needs 30–90+ seconds for a whole file. |
+| `sidenote.promptMode` | Choose `source`, `lossless` or `compact` in User Settings. Default `source`. |
 | `sidenote.labelWidth` | Width of the margin descriptions, in pixels. Default `320` (120–800). Sidenote cannot measure the editor width, so raise it on a wide screen or lower it on a narrow one. |
 | `sidenote.maxNestingDepth` | How many levels of nested blocks get a sidenote. `1` = top-level blocks only, `2` adds one nested level (e.g. methods in a class), and so on. Default `0` = no limit (0–10). Lower it if deeply nested code gets crowded. |
 
