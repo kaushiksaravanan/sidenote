@@ -167,6 +167,7 @@
           "type": "string",
           "enum": [
             "claude-code",
+            "codex",
             "openai",
             "anthropic",
             "gemini",
@@ -175,6 +176,7 @@
           ],
           "enumDescriptions": [
             "Claude Code CLI using your Claude subscription (no API key). Default.",
+            "Codex CLI using your ChatGPT subscription (no API key).",
             "ChatGPT models through the OpenAI API",
             "Anthropic API",
             "Gemini API (Google AI Studio)",
@@ -190,7 +192,7 @@
           "type": "string",
           "default": "",
           "order": 2,
-          "description": "Model name sent with requests. Optional for Claude Code (the CLI default is used when empty). For other providers, set the model that API expects. Sidenote does not lock a default model name."
+          "description": "Model name sent with requests. Leave empty to use the default for Claude Code or Codex. For other providers, set the model that API expects."
         },
         "sidenote.baseUrl": {
           "type": "string",

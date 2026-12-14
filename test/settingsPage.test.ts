@@ -50,6 +50,16 @@ describe('settings page state', () => {
     });
   });
 
+  it('offers Codex models and allows the CLI default without an API key', () => {
+    const page = state({ provider: 'codex', model: '' });
+    expect(page.providers.find((provider) => provider.id === 'codex')).toMatchObject({
+      needsKey: false,
+      acceptsKey: false,
+      suggestedModels: expect.arrayContaining(['gpt-6-luna', 'gpt-6.2-sol']),
+    });
+    expect(page.warnings).toEqual([]);
+  });
+
   it('warns about a missing key, model or base URL for the saved provider, and is quiet when ready', () => {
     expect(state().warnings).toEqual([]);
     expect(state({ provider: 'grok', model: 'grok-4.7' }, ['grok']).warnings).toEqual([]);

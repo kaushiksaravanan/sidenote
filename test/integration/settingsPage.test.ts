@@ -49,7 +49,7 @@ suite('Sidenote settings page', () => {
 
     assert.deepEqual(
       state.providers.map((provider) => provider.id),
-      ['claude-code', 'openai', 'anthropic', 'gemini', 'grok', 'openai-compatible'],
+      ['claude-code', 'codex', 'openai', 'anthropic', 'gemini', 'grok', 'openai-compatible'],
     );
     assert.equal(state.settings.model, 'gemini-3.8-flash');
     assert.deepEqual(state.warnings, []);

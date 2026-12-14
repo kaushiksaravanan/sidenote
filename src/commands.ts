@@ -158,7 +158,9 @@ export async function setApiKey(context: vscode.ExtensionContext): Promise<void>
   const { provider } = getConfig();
   if (!providerNeedsApiKey(provider)) {
     const choice = await vscode.window.showInformationMessage(
-      CLAUDE_CODE_NO_API_KEY_MESSAGE,
+      provider === 'codex'
+        ? 'Codex uses your ChatGPT sign-in. Run codex login in a terminal to connect your account.'
+        : CLAUDE_CODE_NO_API_KEY_MESSAGE,
       'Set key for another provider...',
     );
     if (choice !== 'Set key for another provider...') {
@@ -173,7 +175,7 @@ export async function setApiKey(context: vscode.ExtensionContext): Promise<void>
       {
         title: 'Sidenote: Set API key',
         ignoreFocusOut: true,
-        placeHolder: 'Claude Code needs no key. Choose a key-based provider',
+        placeHolder: 'Choose a key-based provider',
       },
     );
     if (picked === undefined) {
@@ -213,7 +215,7 @@ async function runExplain(
   lastFailure = undefined;
 
   const { provider } = getConfig();
-  const apiKey = await getApiKey(provider);
+  const apiKey = providerNeedsApiKey(provider) ? await getApiKey(provider) : undefined;
   if (!canSendExplain(provider, apiKey)) {
     notifyExplainFailure({
       message: `Sidenote needs an API key for ${PROVIDER_LABELS[provider]} before it can explain.`,

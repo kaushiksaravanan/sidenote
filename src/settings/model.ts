@@ -42,6 +42,7 @@ export type SettingsPageState = {
 
 export const PROVIDER_DESCRIPTIONS: Record<ProviderId, string> = {
   'claude-code': 'Runs the local claude CLI with your Claude subscription. No API key.',
+  codex: 'Uses your ChatGPT plan through the local Codex CLI. Run codex login to sign in.',
   openai: 'ChatGPT models through the OpenAI API. Needs an OpenAI API key.',
   anthropic: 'Claude models through the Anthropic API. Needs an Anthropic API key.',
   gemini: 'Gemini models through the Gemini API (Google AI Studio). Needs a Gemini API key.',
@@ -51,6 +52,7 @@ export const PROVIDER_DESCRIPTIONS: Record<ProviderId, string> = {
 
 export const PROVIDER_KEY_HINTS: Record<ProviderId, string> = {
   'claude-code': 'Sign in by running claude in a terminal.',
+  codex: 'Run codex login and choose Sign in with ChatGPT.',
   openai: 'Create a key at platform.openai.com. A ChatGPT plan does not include API usage.',
   anthropic: 'Create a key at console.anthropic.com.',
   gemini: 'Create a key at aistudio.google.com.',
@@ -66,7 +68,7 @@ export function buildSettingsPageState(input: {
       id,
       label: PROVIDER_LABELS[id],
       description: PROVIDER_DESCRIPTIONS[id],
-      needsKey: id !== 'claude-code' && id !== 'openai-compatible',
+      needsKey: isKeyBasedProviderId(id) && id !== 'openai-compatible',
       acceptsKey: isKeyBasedProviderId(id),
       hasKey: input.storedKeys.has(id),
       suggestedModels: SUGGESTED_MODELS[id],
@@ -176,7 +178,7 @@ export function settingsWarnings(state: Pick<SettingsPageState, 'settings' | 'pr
   if (card.needsKey && !card.hasKey) {
     warnings.push(`Add your ${card.label} API key below before explaining.`);
   }
-  if (settings.provider !== 'claude-code' && settings.model.length === 0) {
+  if (card.acceptsKey && settings.model.length === 0) {
     warnings.push(`Choose a model for ${card.label}.`);
   }
   if (settings.provider === 'openai-compatible' && settings.baseUrl.length === 0) {

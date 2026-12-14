@@ -21,9 +21,12 @@ GUI-launched editors (especially on macOS) often have a short PATH. If Sidenote 
 
 The easiest way to switch is **Sidenote: Open settings**. It is a settings page where you pick the provider and model, paste an API key, and see whether Sidenote is ready to explain. Keys go in SecretStorage (your OS keychain via VS Code), never in `settings.json`, and the page never shows a saved key back.
 
+To use your ChatGPT subscription, install the [Codex CLI](https://learn.chatgpt.com/docs/cli) and run `codex login` to sign in with ChatGPT. In Sidenote settings, select **Codex (ChatGPT subscription)** and choose a model, enter a model ID, or leave **Model** blank for the CLI default. Sidenote uses your plan's Codex limits. Existing sidenotes use the cache. Run **Sidenote: Clear cache** before comparing results from different models.
+
 | Provider | `sidenote.provider` | Needs | Example models |
 | --- | --- | --- | --- |
 | Claude Code (default) | `claude-code` | The `claude` CLI, signed in with your Claude subscription | CLI default, or `sonnet`, `opus` |
+| Codex (ChatGPT subscription) | `codex` | The `codex` CLI, signed in with ChatGPT | CLI default, or `gpt-6-luna`, `gpt-6.2-sol`, `gpt-6.3-astra` if available to your account |
 | ChatGPT | `openai` | An [OpenAI API](https://platform.openai.com) key (a ChatGPT plan does not include API usage) | `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna` |
 | Anthropic | `anthropic` | An [Anthropic API](https://console.anthropic.com) key | `claude-sonnet-5-5` |
 | Gemini | `gemini` | A [Gemini API](https://aistudio.google.com) key from Google AI Studio | `gemini-3.8-flash`, `gemini-4-argon` |
@@ -36,15 +39,15 @@ You can also set everything by hand: set `sidenote.provider` and `sidenote.model
 
 | Setting | What it does |
 | --- | --- |
-| `sidenote.provider` | `claude-code` (default), `openai`, `anthropic`, `gemini`, `grok`, or `openai-compatible` |
-| `sidenote.model` | Model name. Optional for Claude Code (the CLI default is used when empty). Required for the key-based providers. |
+| `sidenote.provider` | `claude-code` (default), `codex`, `openai`, `anthropic`, `gemini`, `grok`, or `openai-compatible` |
+| `sidenote.model` | Model name. Leave blank for the CLI default with Claude Code or Codex. Required for the other providers. |
 | `sidenote.baseUrl` | Base URL for **openai-compatible** only (Ollama, OpenRouter). Ignored for every other provider. Examples: `http://localhost:11434/v1`, `https://openrouter.ai/api/v1` |
 | `sidenote.claudeCodePath` | Path to the Claude Code binary. Default `claude`. |
 | `sidenote.timeoutSeconds` | How long to wait for a provider response. Default `180`. Claude Code often needs 30–90+ seconds for a whole file. |
 | `sidenote.labelWidth` | Width of the margin descriptions, in pixels. Default `320` (120–800). Sidenote cannot measure the editor width, so raise it on a wide screen or lower it on a narrow one. |
 | `sidenote.maxNestingDepth` | How many levels of nested blocks get a sidenote. `1` = top-level blocks only, `2` adds one nested level (e.g. methods in a class), and so on. Default `0` = no limit (0–10). Lower it if deeply nested code gets crowded. |
 
-**Sidenote: Set API key** stores or clears a key for the current key-based provider. If the current provider is Claude Code, it explains that no key is needed and can still set a key for any key-based provider.
+**Sidenote: Set API key** stores or clears a key for the current key-based provider. With Claude Code or Codex selected, the command can still set a key for another provider.
 
 ## Commands
 

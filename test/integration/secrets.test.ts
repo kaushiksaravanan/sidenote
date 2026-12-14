@@ -47,6 +47,7 @@ suite('Sidenote settings and SecretStorage', () => {
     assert.equal(pkg.contributes.configuration.title, 'Sidenote');
     assert.deepEqual(pkg.contributes.configuration.properties['sidenote.provider']?.enum, [
       'claude-code',
+      'codex',
       'openai',
       'anthropic',
       'gemini',

@@ -1,6 +1,6 @@
 export const CONFIG_SECTION = 'sidenote';
 
-export const PROVIDER_IDS = ['claude-code', 'openai', 'anthropic', 'gemini', 'grok', 'openai-compatible'] as const;
+export const PROVIDER_IDS = ['claude-code', 'codex', 'openai', 'anthropic', 'gemini', 'grok', 'openai-compatible'] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
@@ -61,6 +61,7 @@ export type KeyBasedProviderId = (typeof KEY_BASED_PROVIDER_IDS)[number];
 
 export const PROVIDER_LABELS: Record<ProviderId, string> = {
   'claude-code': 'Claude Code',
+  codex: 'Codex (ChatGPT subscription)',
   openai: 'ChatGPT (OpenAI)',
   anthropic: 'Anthropic',
   gemini: 'Gemini',
@@ -75,6 +76,7 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
  */
 export const SUGGESTED_MODELS: Record<ProviderId, readonly string[]> = {
   'claude-code': ['sonnet', 'opus', 'haiku'],
+  codex: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'],
   openai: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6-luna'],
   anthropic: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'],
   gemini: ['gemini-3.8-flash', 'gemini-4-argon'],
@@ -127,7 +129,7 @@ export function isProviderId(value: unknown): value is ProviderId {
 }
 
 export function providerNeedsApiKey(provider: ProviderId): boolean {
-  return provider !== 'claude-code';
+  return isKeyBasedProviderId(provider);
 }
 
 export function isKeyBasedProviderId(value: unknown): value is KeyBasedProviderId {

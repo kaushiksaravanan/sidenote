@@ -1,7 +1,8 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
-import { PROVIDER_LABELS, getConfig, type ProviderId } from '../config';
+import { PROVIDER_LABELS, getConfig, providerNeedsApiKey, type ProviderId } from '../config';
 import { createAnthropicProvider } from './anthropic';
 import { createClaudeCodeProvider } from './claudeCode';
+import { createCodexProvider } from './codex';
 import { createGeminiProvider } from './gemini';
 import { createGrokProvider } from './grok';
 import { createOpenAIProvider } from './openai';
@@ -145,7 +146,7 @@ export function explainFailureNotice(error: unknown): ExplainFailureNotice | und
       return undefined;
     }
     if (error.kind === 'auth') {
-      if (error.provider === 'claude-code') {
+      if (!providerNeedsApiKey(error.provider)) {
         return { message: `Sidenote: ${error.message}`, offerSetApiKey: false };
       }
       return {
@@ -184,6 +185,9 @@ export function explainFailureNotice(error: unknown): ExplainFailureNotice | und
       }
       return { message: `Sidenote: ${error.message}`, offerSetApiKey: false, offerOpenSettings: true };
     }
+    if (error.provider === 'codex') {
+      return { message: `Sidenote: ${error.message}`, offerSetApiKey: false, offerShowLog: true };
+    }
   }
 
   if (isNamedError(error, 'AbortError')) {
@@ -204,6 +208,7 @@ export function getProvider(deps: LlmProviderDeps = {}): LlmProvider {
   const openai = createOpenAIProvider(deps);
   const anthropic = createAnthropicProvider(deps);
   const claudeCode = createClaudeCodeProvider(deps);
+  const codex = createCodexProvider(deps);
   const gemini = createGeminiProvider(deps);
   const grok = createGrokProvider(deps);
   return {
@@ -214,6 +219,9 @@ export function getProvider(deps: LlmProviderDeps = {}): LlmProvider {
       const { provider } = getConfig();
       if (provider === 'claude-code') {
         return claudeCode.send(request);
+      }
+      if (provider === 'codex') {
+        return codex.send(request);
       }
       if (provider === 'anthropic') {
         return anthropic.send(request);

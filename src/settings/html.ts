@@ -179,9 +179,9 @@ export function renderSettingsHtml(input: { cspSource: string; nonce: string }):
       option.value = m;
       list.appendChild(option);
     }
-    $('model').placeholder = c.suggestedModels.length > 0 ? c.suggestedModels[0] : 'model name';
-    $('model-hint').textContent = selected === 'claude-code'
-      ? 'Optional. Leave empty to use the Claude Code default. Aliases like sonnet or opus work.'
+    $('model').placeholder = selected === 'codex' ? 'Codex default' : (c.suggestedModels[0] || 'model name');
+    $('model-hint').textContent = !c.acceptsKey
+      ? 'Leave blank for the CLI default, or choose a suggestion or enter a model name.'
       : (c.suggestedModels.length > 0
           ? 'Suggestions: ' + c.suggestedModels.join(', ') + '. Any model name the API accepts works.'
           : 'Use the model name your endpoint expects.');
@@ -204,8 +204,8 @@ export function renderSettingsHtml(input: { cspSource: string; nonce: string }):
     const model = $('model').value.trim();
     // Swap in the new provider's first suggestion when the box is empty or
     // still holds a suggestion that belonged to the old provider.
-    if (model === '' || (previous && previous.suggestedModels.includes(model))) {
-      $('model').value = id === 'claude-code' ? '' : (next.suggestedModels[0] || '');
+    if (id === 'codex' || selected === 'codex' || model === '' || (previous && previous.suggestedModels.includes(model))) {
+      $('model').value = next.acceptsKey ? (next.suggestedModels[0] || '') : '';
     }
     selected = id;
     dirty = true;

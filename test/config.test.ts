@@ -94,6 +94,7 @@ describe('contributed settings', () => {
     expect(pkg.contributes.configuration.title).toBe('Sidenote');
     expect(pkg.contributes.configuration.properties['sidenote.provider']?.enum).toEqual([
       'claude-code',
+      'codex',
       'openai',
       'anthropic',
       'gemini',
@@ -186,6 +187,7 @@ describe('readSettings', () => {
 describe('Claude Code needs no API key', () => {
   it('treats only key-based providers as needing a stored key', () => {
     expect(providerNeedsApiKey('claude-code')).toBe(false);
+    expect(providerNeedsApiKey('codex')).toBe(false);
     expect(KEY_BASED_PROVIDER_IDS.every(providerNeedsApiKey)).toBe(true);
     expect(CLAUDE_CODE_NO_API_KEY_MESSAGE).toMatch(/no api key is needed/i);
   });
@@ -238,6 +240,7 @@ describe('SecretStorage wrapper', () => {
 
     expect([...secrets.data.keys()]).toEqual([
       'sidenote.apiKey.claude-code',
+      'sidenote.apiKey.codex',
       'sidenote.apiKey.openai',
       'sidenote.apiKey.anthropic',
       'sidenote.apiKey.gemini',
