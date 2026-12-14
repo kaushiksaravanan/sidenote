@@ -43,7 +43,7 @@ export function resolveExplainProvider(deps?: LlmProviderDeps): LlmProvider {
 }
 
 export function canSendExplain(provider: ProviderId, apiKey: string | undefined): boolean {
-  return !providerNeedsApiKey(provider) || (apiKey !== undefined && apiKey.length > 0);
+  return provider === 'openai-compatible' || !providerNeedsApiKey(provider) || (apiKey !== undefined && apiKey.length > 0);
 }
 
 /**

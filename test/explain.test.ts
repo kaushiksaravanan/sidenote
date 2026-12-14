@@ -185,6 +185,7 @@ describe('explainBlocks', () => {
 
 describe('canSendExplain', () => {
   it('allows Claude Code without a key and blocks key-based providers until one is stored', () => {
+    expect(canSendExplain('openai-compatible', undefined)).toBe(true);
     expect(canSendExplain('claude-code', undefined)).toBe(true);
     expect(canSendExplain('openai', undefined)).toBe(false);
     expect(canSendExplain('openai', 'sk-test-key')).toBe(true);
