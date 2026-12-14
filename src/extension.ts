@@ -34,6 +34,7 @@ import { registerHover } from './render/hover';
 import { computeLayout } from './render/layout';
 import { overviewSnapshot, refreshOverview, registerOverviewView } from './overview/view';
 import { settingsPanelSnapshot } from './settings/panel';
+import { registerSharedNotes } from './shared/notes';
 import { getFileState, isExplaining, loadingMessage } from './state';
 
 /** Architecture stubs from #1. Later issues replace these with real wiring. */
@@ -98,6 +99,7 @@ export function activate(context: vscode.ExtensionContext): SidenoteExtensionApi
   registerStatusBar(context);
   registerOverviewView(context);
   registerRenderer(context);
+  registerSharedNotes(context);
 
   return {
     getConfig,

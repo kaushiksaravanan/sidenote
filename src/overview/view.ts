@@ -14,6 +14,8 @@ import {
 } from '../config';
 import { descriptionCacheKey, resolvePromptMode } from '../llm/batch';
 import { onDidChangeSidenote } from '../events';
+import { sharedMarginInput } from '../render/decorations';
+import { asExplanationMap } from '../render/margin';
 import { createNonce } from '../settings/html';
 import { buildSettingsPageState } from '../settings/model';
 import { explainingFileName, getFileState } from '../state';
@@ -244,6 +246,9 @@ async function describeFile(
     }),
   );
   const statuses = getFileState(fileKey);
+  const shared = sharedMarginInput(fileKey);
+  const sharedNotes = asExplanationMap(shared?.explanations ?? {});
+  const sharedStale = new Set(shared?.staleBlockIds);
   const mode = resolvePromptMode(
     vscode.workspace.getConfiguration(CONFIG_SECTION, document.uri).get('promptMode'),
   );
@@ -255,13 +260,13 @@ async function describeFile(
       kind: block.kind,
       depth: block.depth,
       startLine: block.startLine,
-      label: lookup(
+      label: sharedStale.has(block.path) ? undefined : (sharedNotes.get(block.path)?.label ?? lookup(
         descriptionCacheKey(
           hashBlock({ source: block.source, languageId: block.languageId, path: block.path, fileKey }),
           mode,
         ),
-      )?.label,
-      status: statuses.get(block.path),
+      )?.label),
+      status: sharedStale.has(block.path) ? 'stale' : statuses.get(block.path),
     })),
   };
 }

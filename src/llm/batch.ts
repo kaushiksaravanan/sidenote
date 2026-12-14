@@ -56,6 +56,8 @@ export type DescribeUncachedBlocksInput = {
    */
   fileKey?: string;
   promptOptions?: PromptOptions;
+  /** Supporting declarations from the same file. Compact mode keeps these local. */
+  localDeclarations?: readonly string[];
   signal?: AbortSignal;
 };
 
@@ -125,7 +127,11 @@ export async function describeUncachedBlocks(
     ? (await import('./compact.js')).compactRequest(misses, options.text, options.language)
     : undefined;
   const request = mode === 'lossless' ? losslessRequest(misses) : compact;
-  const prompt = request?.prompt ?? buildPrompt(misses);
+  let prompt = request?.prompt ?? buildPrompt(misses);
+  if (mode !== 'compact' && input.localDeclarations?.length) {
+    prompt += '\n\nRelated declarations from this file for context only. Return notes only for the requested blocks.\n'
+      + JSON.stringify(input.localDeclarations);
+  }
   const result = await input.provider.send({ prompt, signal: input.signal });
   const requestedIds = new Set(misses.map((block) => block.id));
   const parsed = parseBlockResponse(result.text, request ? new Set(request.ids.keys()) : requestedIds, input.provider.id);

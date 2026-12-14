@@ -108,6 +108,8 @@ describe('scaffold', () => {
       'sidenote.explainFile',
       'sidenote.explainBusy',
       'sidenote.explainSelection',
+      'sidenote.updateSharedNotes',
+      'sidenote.toggleSharedNotesOnSave',
       'sidenote.setApiKey',
       'sidenote.clearCache',
       'sidenote.showLog',

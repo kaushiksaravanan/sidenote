@@ -2,7 +2,7 @@
 
 Sidenote is a VS Code / Cursor extension that draws a bracket beside each code block in a right margin, with a one-line LLM description. That layout is **Layout A**: a shared column after the longest line, nested lanes when blocks nest, and muted italic labels.
 
-It only explains when you ask. Opening a file, typing, moving the caret, hovering, and going stale never call a provider. There is no Sidenote backend. You bring your own model: the default is the local [Claude Code](https://code.claude.com/docs/en/quickstart) CLI (`claude-code`) and your Claude subscription. ChatGPT (OpenAI API), Anthropic, Gemini, Grok (xAI), and OpenAI-compatible endpoints are optional.
+By default, Sidenote explains when you ask. You can opt into updating shared notes on save. There is no Sidenote backend. You bring your own model: the default is the local [Claude Code](https://code.claude.com/docs/en/quickstart) CLI (`claude-code`) and your Claude subscription. ChatGPT (OpenAI API), Anthropic, Gemini, Grok (xAI), and OpenAI-compatible endpoints are optional.
 
 ## Install
 
@@ -80,6 +80,14 @@ Hover actions are not palette commands:
 - **Regenerate** / **Re-explain** re-explains only the hovered block.
 
 Terraform / HCL is parsed in-process. Other languages use the editor’s document symbols, so coverage follows the language extensions you have installed.
+
+## Share notes through Git
+
+1. Save a file in a trusted Git workspace and run **Sidenote: Update shared notes for this file**. This adds the file's notes to `.sidenote.json` at the repository root.
+2. Run **Sidenote: Toggle shared notes on save** to refresh enrolled files when you save them, including with VS Code Auto Save. This preference lives in your local workspace. If you change provider or endpoint, run the toggle to enable saves with the new provider.
+3. Review and commit `.sidenote.json` with the source changes. When another checkout pulls that file, Sidenote loads its notes into the margin and Overview without calling a model.
+
+Sidenote compares each block with its stored fingerprint and sends changed blocks and affected blocks from the saved file to your chosen provider. For JavaScript and TypeScript, fingerprints follow local declarations and relative imports, including transitive references. An affected note in another file appears outdated. Save that file or update its shared notes to refresh it. Other languages use block text alone. The JSON contains repository-relative paths, fingerprints, and generated notes. Generated notes may quote the code they describe.
 
 ## Layout A
 

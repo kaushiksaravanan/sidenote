@@ -46,6 +46,7 @@ import {
   clearDecorations,
   marginSessionInput,
   renderDecorations,
+  sharedMarginInput,
   type RenderDecorationsInput,
   type RenderDecorationsResult,
 } from './render/decorations';
@@ -65,6 +66,7 @@ import {
   reconcileHashes,
   staleBlockIds,
 } from './state';
+import { queueSharedUpdate } from './shared/notes';
 
 export { COMMANDS } from './commandIds';
 
@@ -140,7 +142,13 @@ export async function regenerateBlock(
   if (!editor) {
     return id;
   }
-  if (!getFileState(editor.document.uri.toString()).has(id)) {
+  const uri = editor.document.uri.toString();
+  const shared = sharedMarginInput(uri);
+  if (shared && asExplanationMap(shared.explanations).has(id)) {
+    await queueSharedUpdate(editor.document, id);
+    return id;
+  }
+  if (!getFileState(uri).has(id)) {
     return id;
   }
   await runExplain('block', id);

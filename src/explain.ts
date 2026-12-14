@@ -20,6 +20,7 @@ export type ExplainBlocksInput = {
   provider: LlmProvider;
   cache?: DescriptionCache;
   promptOptions?: PromptOptions;
+  localDeclarations?: readonly string[];
   signal?: AbortSignal;
 };
 
@@ -90,6 +91,7 @@ export async function explainBlocks(input: ExplainBlocksInput): Promise<ExplainB
     fileKey: input.fileKey,
     signal: input.signal,
     promptOptions: input.promptOptions,
+    localDeclarations: input.localDeclarations,
   });
 
   const byHash = new Map<string, BlockExplanation>();

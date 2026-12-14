@@ -83,6 +83,16 @@
         "category": "Sidenote"
       },
       {
+        "command": "sidenote.updateSharedNotes",
+        "title": "Update shared notes for this file",
+        "category": "Sidenote"
+      },
+      {
+        "command": "sidenote.toggleSharedNotesOnSave",
+        "title": "Toggle shared notes on save",
+        "category": "Sidenote"
+      },
+      {
         "command": "sidenote.setApiKey",
         "title": "Set API key",
         "category": "Sidenote"

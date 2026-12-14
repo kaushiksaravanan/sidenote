@@ -100,6 +100,7 @@ let lastResult: RenderDecorationsResult | undefined;
 const staleTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const sessions = new Map<string, MarginSession>();
+const sharedSessions = new Map<string, RenderDecorationsInput>();
 
 const REDRAW_DEBOUNCE_MS = 32;
 const STALE_DEBOUNCE_MS = 48;
@@ -113,13 +114,54 @@ export function renderDecorations(
   input: RenderDecorationsInput,
 ): RenderDecorationsResult {
   sessions.set(editor.document.uri.toString(), { input: { ...input } });
-  return drawMargin(editor, input);
+  return drawMargin(editor, combineShared(editor, input));
+}
+
+export function sharedMarginInput(uri: string): RenderDecorationsInput | undefined {
+  return sharedSessions.get(uri);
+}
+
+export function setSharedMargin(editor: vscode.TextEditor, shared?: RenderDecorationsInput): void {
+  const uri = editor.document.uri.toString();
+  const previous = sharedSessions.get(uri);
+  if (shared) {
+    sharedSessions.set(uri, shared);
+  } else {
+    sharedSessions.delete(uri);
+  }
+  const local = sessions.get(uri)?.input;
+  if (local || shared || previous) {
+    drawMargin(editor, combineShared(editor, local ?? { blocks: [], explanations: {} }));
+  }
+}
+
+function combineShared(editor: vscode.TextEditor, local: RenderDecorationsInput): RenderDecorationsInput {
+  const shared = sharedMarginInput(editor.document.uri.toString());
+  if (!shared || local.visual === 'loading') {
+    return local;
+  }
+  const sharedExplanations = asExplanationMap(shared.explanations);
+  return {
+    ...local,
+    blocks: shared.blocks,
+    explanations: new Map([...asExplanationMap(local.explanations), ...sharedExplanations]),
+    staleBlockIds: [
+      ...(local.staleBlockIds ?? []).filter((id) => !sharedExplanations.has(id)),
+      ...(shared.staleBlockIds ?? []),
+    ],
+  };
 }
 
 export function clearDecorations(editor?: vscode.TextEditor): void {
   const target = editor ?? vscode.window.activeTextEditor;
   if (target) {
-    sessions.delete(target.document.uri.toString());
+    const uri = target.document.uri.toString();
+    sessions.delete(uri);
+    const shared = sharedSessions.get(uri);
+    if (shared) {
+      drawMargin(target, shared);
+      return;
+    }
     if (marginType) {
       target.setDecorations(marginType, []);
     }
@@ -180,6 +222,9 @@ export function registerRenderer(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeTextDocument((event) => {
       scheduleStaleRefresh(event.document);
     }),
+    vscode.workspace.onDidCloseTextDocument((document) => {
+      sharedSessions.delete(document.uri.toString());
+    }),
     {
       dispose() {
         if (redrawTimer !== undefined) {
@@ -190,6 +235,7 @@ export function registerRenderer(context: vscode.ExtensionContext): void {
           clearTimeout(timer);
         }
         staleTimers.clear();
+        sharedSessions.clear();
         rendererRegistered = false;
       },
     },
@@ -479,7 +525,7 @@ function applyMarginSvg(
 
 function scheduleRedraw(editor: vscode.TextEditor): void {
   const uri = editor.document.uri.toString();
-  if (!sessions.has(uri) || staleTimers.has(uri)) {
+  if ((!sessions.has(uri) && !sharedSessions.has(uri)) || staleTimers.has(uri)) {
     return;
   }
   if (redrawTimer !== undefined) {
@@ -487,11 +533,12 @@ function scheduleRedraw(editor: vscode.TextEditor): void {
   }
   redrawTimer = setTimeout(() => {
     redrawTimer = undefined;
-    const session = sessions.get(editor.document.uri.toString());
-    if (!session) {
+    const key = editor.document.uri.toString();
+    const input = sessions.get(key)?.input ?? sharedSessions.get(key);
+    if (!input) {
       return;
     }
-    drawMargin(editor, session.input);
+    drawMargin(editor, combineShared(editor, input));
   }, REDRAW_DEBOUNCE_MS);
 }
 
