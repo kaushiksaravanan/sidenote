@@ -105,6 +105,7 @@ describe('scaffold', () => {
     expect(pkg.main).toBe('./dist/extension.js');
     expect(pkg.engines.vscode).toMatch(/^\^1\./);
     expect(pkg.contributes.commands.map((command) => command.command)).toEqual([
+      'sidenote.comparePrompts',
       'sidenote.explainFile',
       'sidenote.explainBusy',
       'sidenote.explainSelection',

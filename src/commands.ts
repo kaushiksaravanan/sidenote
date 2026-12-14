@@ -1,4 +1,5 @@
 import { descriptionCacheKey, resolvePromptMode, type PromptMode, type PromptOptions } from './llm/batch';
+import { registerPromptComparison } from './comparison';
 import { tmpdir } from 'node:os';
 import { dirname } from 'node:path';
 import * as vscode from 'vscode';
@@ -92,6 +93,7 @@ export function lastExplainFailure(): ExplainFailureNotice | undefined {
 
 export function registerCommands(context: vscode.ExtensionContext): void {
   extensionContext = context;
+  registerPromptComparison(context);
   context.subscriptions.push(
     vscode.commands.registerCommand(COMMANDS.explainFile, () => explainFile()),
     vscode.commands.registerCommand(COMMANDS.explainSelection, () => explainSelection()),

@@ -201,7 +201,7 @@ suite('Explain commands (real host)', () => {
     assert.ok((api.lastMarginRender()?.decorationCount ?? 0) > 0);
   });
 
-  test('explains with lossless and aliased prompts', async () => {
+  test('compares and explains with lossless and aliased prompts', async () => {
     const editor = await openFixture('typescript', 'nested.ts');
     for (let attempt = 0; attempt < 40 && !(await blocksFor(editor)).length; attempt++) {
       await sleep(250);
@@ -213,7 +213,34 @@ suite('Explain commands (real host)', () => {
       for (const mode of ['lossless', 'compact'] as const) {
         await vscode.window.showTextDocument(editor.document);
         await config.update('promptMode', mode, vscode.ConfigurationTarget.Global);
-        const beforeExplain = sends;
+        const priorPreviews = new Set(vscode.workspace.textDocuments);
+        const beforeComparison = sends;
+        const counts = await vscode.commands.executeCommand<{
+          sourceTokens: number; comparisonTokens: number; mode: string;
+        }>('sidenote.comparePrompts');
+        assert.ok(counts && counts.sourceTokens > counts.comparisonTokens && counts.comparisonTokens > 0);
+        assert.equal(counts.mode.toLowerCase(), mode);
+        assert.equal(provider.calls, 0);
+        assert.equal(sends, beforeComparison);
+        const previews = vscode.workspace.textDocuments.filter(doc =>
+          doc.uri.scheme === 'sidenote-prompt' && !priorPreviews.has(doc));
+        assert.equal(previews.length, 2);
+        const sourcePreview = previews.find(doc => doc.uri.path.endsWith('/Source'))!.getText();
+        const modePreview = previews.find(doc => doc.uri.path.endsWith('/' + counts.mode))!.getText();
+        const total = flattenBlocks(await blocksFor(editor)).length;
+        assert.ok(sourcePreview.includes(`Exact block text: ${total}/${total} blocks recoverable`));
+        if (mode === 'lossless') {
+          assert.ok(modePreview.includes(`Exact block text: ${total}/${total} blocks recovered`));
+        } else {
+          assert.match(modePreview, /Exact block text: Lossy representation/);
+          assert.match(modePreview, /Identifier spellings: [1-9]\d* occurrences replaced/);
+          assert.match(modePreview, /Literal text and values: [1-9]\d* occurrences masked/);
+        }
+        for (const preview of previews) {
+          console.log(preview.getText().split('\n').slice(0, 13).join(' | '));
+        }
+
+        await vscode.window.showTextDocument(editor.document);
         api.setTestProvider({ id: 'claude-code', async send({ prompt }) {
           sends++;
           const payload = JSON.parse(prompt.split('\n').at(-1)!) as {
@@ -232,7 +259,7 @@ suite('Explain commands (real host)', () => {
         } });
         const result = await vscode.commands.executeCommand<ExplainCommandResult>('sidenote.explainFile');
         assert.ok(result && result.decorationCount > 0);
-        assert.equal(sends, beforeExplain + 1);
+        assert.equal(sends, beforeComparison + 1);
       }
     } finally {
       await config.update('promptMode', before, vscode.ConfigurationTarget.Global);

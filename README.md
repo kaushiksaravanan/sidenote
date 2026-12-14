@@ -13,15 +13,30 @@ Then:
 1. Set up a model. The default is Claude Code, so install the `claude` CLI and sign in. For another model, open the Sidenote sidebar and click **Settings**.
 2. Open a file and click the Sidenote button at the top right of the editor, or run **Sidenote: Add sidenotes to this file**.
 
-## Prompt modes
+## Compare prompt modes
 
-Choose `sidenote.promptMode` in User Settings, then run **Sidenote: Add sidenotes to this file** or **Explain selection**.
+Open `fixtures/typescript/nested.ts` in the Playground development host or in an editor with this build installed. Run **Sidenote: Compare prompt tokens** to open a local, read-only diff. It compares source against lossless by default. Set `sidenote.promptMode` to `compact` in **User Settings** to compare source against compact.
+
+To generate a note, choose a mode in **User Settings** and run **Sidenote: Add sidenotes to this file** or **Explain selection**.
 
 | Mode | What the provider receives |
 | --- | --- |
 | `source` (default) | One copy of the source per block. |
 | `lossless` | Shared source chunks and each block's line span. The chunks and spans reproduce the complete text of each extracted block, including whitespace, names and literals. This works with every language Sidenote can explain. |
 | `compact` | Aliased source lines and call relationships for JS, JSX, TS and TSX. Sidenote restores identifiers locally. The provider can still see operations, control flow and repeated values. Aliasing and masking can make domain-specific notes less precise. |
+
+| Measured on nested.ts | Source | Lossless | Compact |
+| --- | ---: | ---: | ---: |
+| Input tokens (o200k_base) | 864 | 582 | 477 |
+| UTF-8 prompt bytes | 2,833 | 2,193 | 1,315 |
+| DEFLATE bytes | 1,100 | 878 | 677 |
+| Input tokens if the DEFLATE bytes are Base64 text | 999 | 810 | 625 |
+
+The comparison counts the full prompt body for an empty cache at the current nesting depth. File-specific hashes, aliases and symbol ranges can affect counts. Providers can use other tokenizers and add instructions, framing, and output charges. Each mode has its own cache.
+
+The diff also reports information visible to the model. Lossless mode reconstructs each block from its chunk and checks it against the original. Compact mode counts identifier occurrences replaced with aliases, literal or text occurrences masked, and comments omitted. It counts overlapping lines once. These counts describe the prompt contents. For example, compact mode can send the same representation for `return 200` and `return 404`.
+
+DEFLATE uses lossless compression to produce binary data. Base64 turns those bytes into text and can increase model token counts. The preview measures both. Lossless mode sends readable source chunks and references as the prompt. [DEFLATE specification](https://www.rfc-editor.org/rfc/rfc1951)
 
 ## Providers
 
